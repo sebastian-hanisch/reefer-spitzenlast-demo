@@ -126,10 +126,13 @@ def scaled_classes(cool=1.0, tau=1.0):
 @pytest.mark.parametrize("cool,tau,expected", [(1.0, 1.0, 13), (0.5, 1.0, 0), (2.0, 1.0, 20), (1.0, 0.5, 0), (1.0, 2.0, 20)])
 def test_strom_reihum_depends_strongly_on_the_assumed_rates(monkeypatch, cool, tau, expected):
     """Aus der Aussagenprüfung: „13 von 20“ ist ein Modellwert. Kühlrate und Zeitkonstante je Klasse mit dem Faktor skaliert, sonst Voreinstellung
-    (2 Gruppen, 15-Minuten-Slots, 16 °C Tagesmittel). Bei doppelter Kühlrate ist das Band schmaler als ein Kühlschritt (2δ < b): das Thermostat ist
-    dann nur noch eine Näherung, der Fall zeigt die Richtung der Abhängigkeit, kein Szenario der Demo."""
+    (2 Gruppen, 15-Minuten-Slots, 16 °C Tagesmittel). Die skalierten Raten sind kein Szenario der Demo, sie zeigen die Richtung der Abhängigkeit. Bei doppelter Kühlrate
+    kühlt ein Schritt um höchstens 1,2 K, das Band ist 2 K breit."""
     monkeypatch.setattr(C, "CLASSES", scaled_classes(cool, tau))
     s = ev.Settings()
+    if cool == 2.0:
+        steps = [float(ev.instance_of(s, seed=seed).b.max()) for seed in SEEDS]
+        assert max(steps) <= 1.2 + 1e-12 < 2 * s.band == 2.0
     ok = sum(A.simulate(ev.instance_of(s, seed=seed), "reihum", groups=2, slot_steps=1).in_band for seed in SEEDS)
     assert ok == expected
 
